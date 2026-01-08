@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Infinite Practice: Write a Linear Equation from a Graph</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    padding: 15px;
+}
+.container {
+    max-width: 1000px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+h1 {
+    text-align: center;
+}
+.teacher {
+    background: #eef3ff;
+    border-left: 6px solid #4a6cf7;
+    padding: 15px;
+    font-size: 18px;
+    margin-bottom: 15px;
+    min-height: 120px;
+}
+canvas {
+    border: 1px solid #ccc;
+    display: block;
+    margin: 15px auto;
+}
+.controls, .inputs {
+    text-align: center;
+}
+input {
+    width: 90px;
+    font-size: 16px;
+    text-align: center;
+}
+button {
+    padding: 10px 16px;
+    font-size: 16px;
+    margin: 5px;
+}
+.correct { color: green; }
+.wrong { color: red; }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>📈 Writing a Linear Equation from a Graph</h1>
+
+<div class="teacher" id="teacherText">
+👩‍🏫 Our lesson for today is writing a linear equation from a graph.
+</div>
+
+<div class="controls">
+<button onclick="nextStep()">▶ Next</button>
+<button onclick="toggleVoice()">🔊 Voice ON / OFF</button>
+</div>
+
+<canvas id="graph" width="480" height="480"></canvas>
+
+<div class="inputs" id="equationArea" style="display:none;">
+y =
+<input id="mInput" placeholder="m (e.g. 1/2)">
+x +
+<input id="bInput" placeholder="b">
+<br>
+<button onclick="check()">Check</button>
+</div>
+
+<div class="controls" id="feedback"></div>
+
+</div>
+
+<script>
+/* ================= VOICE ================= */
+let voiceOn = true;
+function speak(text){
+    if(!voiceOn) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.9;
+    speechSynthesis.speak(u);
+}
+function toggleVoice(){ voiceOn = !voiceOn; }
+
+/* ================= GRAPH ================= */
+const canvas = document.getElementById("graph");
+const ctx = canvas.getContext("2d");
+const SIZE = 480, CENTER = SIZE/2, SCALE = 40;
+
+let m = 1;
+let b = 0;
+let step = 0;
+
+function mapX(x){ return CENTER + x*SCALE + 0.5; }
+function mapY(y){ return CENTER - y*SCALE + 0.5; }
+
+function drawGrid(){
+    ctx.clearRect(0,0,SIZE,SIZE);
+    ctx.strokeStyle="#ddd";
+    for(let i=0;i<=SIZE;i+=SCALE){
+        ctx.beginPath();ctx.moveTo(i+0.5,0);ctx.lineTo(i+0.5,SIZE);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(0,i+0.5);ctx.lineTo(SIZE,i+0.5);ctx.stroke();
+    }
+    ctx.strokeStyle="#000";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(CENTER+0.5,0);ctx.lineTo(CENTER+0.5,SIZE);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,CENTER+0.5);ctx.lineTo(SIZE,CENTER+0.5);ctx.stroke();
+}
+
+function drawLine(showIntercept=false, showSlope=false){
+    ctx.strokeStyle="#1f5cff";ctx.lineWidth=2;
+    let x1=-6,x2=6;
+    ctx.beginPath();
+    ctx.moveTo(mapX(x1),mapY(m*x1+b));
+    ctx.lineTo(mapX(x2),mapY(m*x2+b));
+    ctx.stroke();
+
+    if(showIntercept){
+        ctx.fillStyle="red";
+        ctx.beginPath();
+        ctx.arc(mapX(0),mapY(b),6,0,Math.PI*2);
+        ctx.fill();
+    }
+
+    if(showSlope){
+        ctx.strokeStyle="green";ctx.lineWidth=3;
+        ctx.beginPath();
+        ctx.moveTo(mapX(0),mapY(b));
+        ctx.lineTo(mapX(2),mapY(b));
+        ctx.lineTo(mapX(2),mapY(b+m*2));
+        ctx.stroke();
+    }
+}
+
+function draw(){
+    drawGrid();
+    drawLine(step>=2, step>=3);
+}
+
+/* ================= PROBLEM GENERATOR ================= */
+function newProblem(){
+    const slopes = [-2,-1,-1/2,1/2,1,2];
+    m = slopes[Math.floor(Math.random()*slopes.length)];
+    b = Math.floor(Math.random()*7)-3;
+
+    step = 0;
+    document.getElementById("equationArea").style.display="none";
+    document.getElementById("mInput").value="";
+    document.getElementById("bInput").value="";
+    document.getElementById("feedback").innerHTML="";
+
+    teacher("Our lesson for today is writing a linear equation from a graph.");
+    draw();
+}
+
+/* ================= LESSON FLOW ================= */
+function teacher(text){
+    document.getElementById("teacherText").innerHTML="👩‍🏫 "+text;
+    speak(text);
+}
+
+function nextStep(){
+    step++;
+
+    if(step===1){
+        teacher("First, look at the graph.");
+    }
+    if(step===2){
+        teacher("This red point shows the y intercept.");
+    }
+    if(step===3){
+        teacher("Now we count the rise over the run to find the slope.");
+    }
+    if(step===4){
+        teacher("Now you write the equation in the form y equals m x plus b.");
+        document.getElementById("equationArea").style.display="block";
+    }
+    draw();
+}
+
+/* ================= CHECK ================= */
+function parseSlope(v){
+    v=v.trim();
+    if(v.includes("/")){
+        let p=v.split("/");
+        return Number(p[0])/Number(p[1]);
+    }
+    return Number(v);
+}
+
+function check(){
+    let mu=parseSlope(document.getElementById("mInput").value);
+    let bu=Number(document.getElementById("bInput").value);
+
+    if(Math.abs(mu-m)<0.001 && bu===b){
+        feedback.innerHTML="<span class='correct'>✔ Correct! New problem loading…</span>";
+        speak("Correct. Let us try another problem.");
+        setTimeout(newProblem,1500);
+    } else {
+        feedback.innerHTML="<span class='wrong'>❌ Try again.</span>";
+        speak("Try again. Look carefully at the slope and y intercept.");
+    }
+}
+
+/* ================= START ================= */
+newProblem();
+</script>
+
+</body>
+</html>
